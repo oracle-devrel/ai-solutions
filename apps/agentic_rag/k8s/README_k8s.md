@@ -51,7 +51,7 @@ The deployment includes both Hugging Face models and Ollama models:
 - **Hugging Face Models**: Mistral-7B models (requires token in config.yaml)
 - **Ollama Models**: llama3, phi3, and qwen2 (automatically downloaded during deployment)
 
-You can select which model to use from the Gradio interface after deployment.
+You can select which model to use from the Settings view in the web UI after deployment.
 
 ## Monitoring and Troubleshooting
 

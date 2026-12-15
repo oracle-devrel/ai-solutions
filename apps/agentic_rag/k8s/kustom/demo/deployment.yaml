@@ -41,8 +41,8 @@ spec:
             cpu: "4"
             ephemeral-storage: "100Gi"  # Add this
         ports:
-        - containerPort: 7860
-          name: gradio
+        - containerPort: 8000
+          name: http
         - containerPort: 11434
           name: ollama-api
         volumeMounts:
@@ -62,7 +62,7 @@ spec:
         command: ["/bin/bash", "-c"]
         args:
         - |
-          apt-get update && apt-get install -y git curl gnupg
+          apt-get update && apt-get install -y git curl gnupg nodejs npm
           
           # Install NVIDIA drivers and CUDA
           echo "Installing NVIDIA drivers and CUDA..."
@@ -105,13 +105,16 @@ spec:
           cd ai-solutions/apps/agentic_rag
           pip install -r requirements.txt
 
+          # Build the web UI
+          cd frontend && npm install && npm run build && cd ..
+
           # Move config.yaml file to agentic-rag folder
           echo "Copying config.yaml to /app/ai-solutions/apps/agentic_rag/config.yaml"
           cp /app/config.yaml /app/ai-solutions/apps/agentic_rag/config.yaml
           
-          # Start the Gradio app
-          echo "Starting Gradio application..."
-          python gradio_app.py
+          # Start the backend and Web UI
+          echo "Starting Agentic RAG application..."
+          python -m src.main
         env:
         - name: PYTHONUNBUFFERED
           value: "1"

@@ -5,12 +5,12 @@ This module defines the agent card that describes the capabilities
 and configuration of the agentic_rag system for A2A protocol.
 """
 
-from .a2a_models import AgentCard, AgentCapability, AgentEndpoint
+from src.a2a_models import AgentCard, AgentCapability, AgentEndpoint
 
 
 def get_agent_card() -> dict:
     """Get the agent card for the agentic_rag system"""
-
+    
     # Define capabilities
     capabilities = [
         AgentCapability(
@@ -230,7 +230,7 @@ def get_agent_card() -> dict:
             }
         )
     ]
-
+    
     # Define endpoint configuration
     endpoint = AgentEndpoint(
         base_url="http://localhost:8000",
@@ -240,7 +240,7 @@ def get_agent_card() -> dict:
             "description": "Optional bearer token authentication"
         }
     )
-
+    
     # Create agent card
     agent_card = AgentCard(
         agent_id="agentic_rag_v1",
@@ -250,7 +250,7 @@ def get_agent_card() -> dict:
         capabilities=capabilities,
         endpoints=endpoint,
         metadata={
-            "model_support": ["openai", "mistral", "ollama"],
+            "model_support": ["ollama"],
             "vector_stores": ["oracle_db", "chromadb"],
             "document_types": ["pdf", "web", "repository"],
             "reasoning_modes": ["standard", "chain_of_thought"],
@@ -264,7 +264,7 @@ def get_agent_card() -> dict:
             }
         }
     )
-
+    
     return agent_card.model_dump()
 
 
