@@ -1,3 +1,10 @@
+FROM node:22-slim AS frontend-builder
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
 FROM python:3.10-slim
 
 # Set environment variables
@@ -43,18 +50,16 @@ COPY requirements.txt .
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
+# Copy application code and the built web UI
 COPY . .
+COPY --from=frontend-builder /frontend/dist ./frontend/dist
 
 # Expose ports
-EXPOSE 7860
+EXPOSE 8000
 EXPOSE 11434
 
 # Create a startup script
 RUN echo '#!/bin/bash\n\
-# Fix DNS if needed (common in Kind/Docker)\n\
-echo "nameserver 8.8.8.8" > /etc/resolv.conf\n\
-\n\
 # Start Ollama in background\n\
 ollama serve & \n\
 \n\
@@ -67,8 +72,8 @@ echo "Ollama is ready."\n\
 echo "Pulling model..."\n\
 ollama pull gemma3:270m\n\
 \n\
-echo "Starting Gradio application..."\n\
-python gradio_app.py\n\
+echo "Starting Agentic RAG application..."\n\
+python -m src.main\n\
 ' > /app/start.sh && chmod +x /app/start.sh
 
 # Set entrypoint

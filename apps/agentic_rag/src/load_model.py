@@ -7,7 +7,7 @@ import io
 import sys
 
 # Configuration
-ZIP_URL = "https://adwc4pm.objectstorage.us-ashburn-1.oci.customer-oci.com/p/VBRD9P8ZFWkKvnfhrWxkpPe8K03-JIoM5h_8EJyJcpE80c108fuUjg7R5L5O7mMZ/n/adwc4pm/b/OML-Resources/o/all_MiniLM_L12_v2_augmented.zip"
+ZIP_URL = "https://adwc4pm.objectstorage.us-ashburn-1.oci.customer-oci.com/p/TtH6hL2y25EypZ0-rrczRZ1aXp7v1ONbRBfCiT-BDBN8WLKQ3lgyW6RxCfIFLdA6/n/adwc4pm/b/OML-ai-models/o/all_MiniLM_L12_v2_augmented.zip"
 ONNX_FILENAME = "all_MiniLM_L12_v2.onnx"
 MODEL_NAME = "ALL_MINILM_L12_V2"
 DIRECTORY_NAME = "DATA_PUMP_DIR"
@@ -25,7 +25,7 @@ def download_and_extract_model():
     print(f"📥 Downloading model from {ZIP_URL}...")
     response = requests.get(ZIP_URL)
     response.raise_for_status()
-
+    
     print("📦 Extracting ONNX file...")
     with zipfile.ZipFile(io.BytesIO(response.content)) as z:
         # List files to find the exact name if needed, but we assume it matches
@@ -37,23 +37,23 @@ def download_and_extract_model():
 
 def upload_blob_to_db_file(conn, file_content):
     cursor = conn.cursor()
-
+    
     # 1. Create Temp Table
     print("🛠️ Creating temporary table for upload...")
     try:
         cursor.execute("DROP TABLE TEMP_ONNX_UPLOAD PURGE")
     except oracledb.DatabaseError:
         pass
-
+        
     cursor.execute("CREATE TABLE TEMP_ONNX_UPLOAD (id NUMBER, data BLOB)")
-
+    
     # 2. Insert BLOB
     print(f"Tb Uploading {len(file_content)} bytes to database table...")
     blob_var = cursor.var(oracledb.DB_TYPE_BLOB)
     blob_var.setvalue(0, file_content)
     cursor.execute("INSERT INTO TEMP_ONNX_UPLOAD VALUES (1, :1)", [blob_var])
     conn.commit()
-
+    
     # 3. Write to File using UTL_FILE
     print(f"💾 Writing blob to {DIRECTORY_NAME}/{ONNX_FILENAME}...")
     plsql = f"""
@@ -88,7 +88,7 @@ def upload_blob_to_db_file(conn, file_content):
     END;
     """
     cursor.execute(plsql)
-
+    
     # 4. Cleanup Table
     cursor.execute("DROP TABLE TEMP_ONNX_UPLOAD PURGE")
     print("✅ File uploaded successfully.")
@@ -96,13 +96,13 @@ def upload_blob_to_db_file(conn, file_content):
 def load_onnx_model(conn):
     cursor = conn.cursor()
     print(f"🤖 Loading ONNX model '{MODEL_NAME}' via DBMS_VECTOR...")
-
+    
     # Drop existing model if forced
     try:
         cursor.execute(f"BEGIN DBMS_VECTOR.DROP_ONNX_MODEL(model_name => '{MODEL_NAME}', force => true); END;")
     except oracledb.DatabaseError as e:
         print(f"   (Info: Drop failed or not needed: {e})")
-
+        
     # Load Model
     cursor.execute(f"""
     BEGIN
@@ -157,7 +157,7 @@ def ensure_model_loaded(conn=None, force_reload=False):
         upload_blob_to_db_file(conn, onnx_content)
         load_onnx_model(conn)
         return True
-
+    
     except Exception as e:
         print(f"❌ Error ensuring model loaded: {e}")
         return False
@@ -169,18 +169,19 @@ def main():
     try:
         conn = get_db_connection()
         print("🔌 Connected to Oracle DB")
-
+        
         # Check if model already exists?
         # By default, use ensure_model_loaded logic which checks first
         success = ensure_model_loaded(conn, force_reload=True) # Keeping force=True for direct script execution as per likely intent of running THIS script directly
-
-        conn.close()
-
+        
         if success:
-            print("\n🎉 Success! Model is ready for use.")
+             print("\n🎉 Success! Model is ready for use.")
         else:
-            print("\n❌ Failed to load model.")
-
+             print("\n❌ Failed to load model.")
+        
+        conn.close()
+        print("\n🎉 Success! Model is ready for use.")
+        
     except Exception as e:
         print(f"\n❌ Error: {e}")
         sys.exit(1)
